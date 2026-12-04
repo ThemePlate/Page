@@ -35,7 +35,7 @@ trait TestCommon {
 	abstract protected function get_tested_instance( array $args ): CommonInterface;
 
 	/** @return array<int, string|array<string, string|int|array<string, string>>> */
-	protected function generate_data_for_register_settings( string $page_title, string $menu_title, string $menu_slug, string $option_group_name ): array {
+	protected function generate_data_for_register_settings( string $page_title, string $menu_title, string $menu_slug, string $option_group_name, ?string $sub_menu_parent = null ): array {
 		$config = array();
 
 		if ( '' !== $menu_title ) {
@@ -49,7 +49,7 @@ trait TestCommon {
 		$parent_slug = '';
 
 		if ( $this->get_tested_instance( $this->default ) instanceof \ThemePlate\Page\Interfaces\SubMenuPageInterface ) {
-			$parent_slug = $this->default['parent_slug'];
+			$parent_slug = $sub_menu_parent ?? $this->default['parent_slug'];
 		}
 
 		return array( compact( 'page_title', 'parent_slug', 'config' ), $option_group_name );
@@ -112,33 +112,12 @@ trait TestCommon {
 				' e!xt@ a_1-2$ %',
 				'ext-a_1-2',
 			),
-		);
-		// phpcs:enable WordPress.Arrays.MultipleStatementAlignment.DoubleArrowNotAligned
-	}
-
-	/** @return array<string, array<int, null|string>> */
-	public function for_notices_method_echoing_a_message(): array {
-		// phpcs:disable WordPress.Arrays.MultipleStatementAlignment.DoubleArrowNotAligned
-		return array(
-			'with nothing on request' => array(
-				null,
-				null,
-			),
-			'with a page only on request' => array(
-				$this->default['menu_slug'],
-				null,
-			),
-			'with updated only on request' => array(
-				null,
-				'true',
-			),
-			'with both on request' => array(
-				$this->default['menu_slug'],
-				'true',
-			),
-			'with page but not updated' => array(
-				$this->default['menu_slug'],
-				'false',
+			'with a non-settings parent' => $this->generate_data_for_register_settings(
+				'Plugin Tools',
+				'',
+				'',
+				'plugin-tools',
+				'tools.php',
 			),
 		);
 		// phpcs:enable WordPress.Arrays.MultipleStatementAlignment.DoubleArrowNotAligned
