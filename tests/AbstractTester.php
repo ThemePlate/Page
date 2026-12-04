@@ -254,7 +254,7 @@ abstract class AbstractTester extends WP_UnitTestCase {
 
 
 	/** @param array<int, array<string, string>> $errors */
-	private function seed_saved_settings_errors( array $errors ): void {
+	private function simulate_save_redirect( array $errors ): void {
 
 		set_transient( 'settings_errors', $errors, 30 );
 
@@ -265,7 +265,7 @@ abstract class AbstractTester extends WP_UnitTestCase {
 
 	public function test_notices_renders_core_success_message_after_save(): void {
 
-		$this->seed_saved_settings_errors(
+		$this->simulate_save_redirect(
 			array(
 				array(
 					'setting' => 'general',
@@ -286,7 +286,7 @@ abstract class AbstractTester extends WP_UnitTestCase {
 
 	public function test_notices_renders_error_queued_under_another_setting(): void {
 
-		$this->seed_saved_settings_errors(
+		$this->simulate_save_redirect(
 			array(
 				array(
 					'setting' => 'another_setting',
@@ -308,7 +308,7 @@ abstract class AbstractTester extends WP_UnitTestCase {
 
 	public function test_notices_renders_nothing_with_empty_queue_after_save(): void {
 
-		$_GET['settings-updated'] = 'true';
+		$this->simulate_save_redirect( array() );
 
 		$this->assertSame( '', $this->render_notices() );
 
