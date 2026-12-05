@@ -13,23 +13,38 @@ abstract class AbstractTester extends WP_UnitTestCase {
 	use TestCommon;
 
 	/** @var array<string, mixed> */
-	protected array $request = array();
+	protected array $get = array();
 
 
 	public function set_up(): void {
 
 		parent::set_up();
 
-		$this->request = $_REQUEST; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$this->get = $_GET; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+
+		$this->reset_settings_errors();
 
 	}
 
 
 	public function tear_down(): void {
 
-		$_REQUEST = $this->request; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$_GET = $this->get; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
+
+		$this->reset_settings_errors();
 
 		parent::tear_down();
+
+	}
+
+
+	private function reset_settings_errors(): void {
+
+		global $wp_settings_errors;
+
+		$wp_settings_errors = array(); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
+
+		delete_transient( 'settings_errors' );
 
 	}
 
@@ -206,6 +221,8 @@ abstract class AbstractTester extends WP_UnitTestCase {
 
 		if ( empty( $parent_slug ) || 'options-general.php' !== $parent_slug ) {
 			$this->assertSame( 10, has_action( 'admin_notices', array( $page, 'notices' ) ) );
+		} else {
+			$this->assertFalse( has_action( 'admin_notices', array( $page, 'notices' ) ) );
 		}
 
 		$this->assertSame( 1, did_action( 'themeplate_page_' . $menu_slug . '_load' ) );
@@ -223,19 +240,7 @@ abstract class AbstractTester extends WP_UnitTestCase {
 		}
 	}
 
-	/**
-	 * @dataProvider for_notices_method_echoing_a_message
-	 */
-	public function test_notices_method_echoing_a_message( ?string $page, ?string $updated ): void {
-		global $_REQUEST; // phpcs:ignore WordPress.Security.NonceVerification.Recommended
-
-		if ( null !== $page && '' !== $page ) {
-			$_REQUEST['page'] = $page;
-		}
-
-		if ( null !== $updated && '' !== $updated ) {
-			$_REQUEST['settings-updated'] = $updated;
-		}
+	private function render_notices(): string {
 
 		ob_start();
 		( $this->get_tested_instance( $this->default ) )->notices();
@@ -243,11 +248,78 @@ abstract class AbstractTester extends WP_UnitTestCase {
 
 		$this->assertIsString( $output );
 
-		if ( 'true' === $updated && $page === $this->default['menu_slug'] ) {
-			$this->assertNotEmpty( $output );
-		} else {
-			$this->assertEmpty( $output );
-		}
+		return $output;
+
+	}
+
+
+	/** @param array<int, array<string, string>> $errors */
+	private function simulate_save_redirect( array $errors ): void {
+
+		set_transient( 'settings_errors', $errors, 30 );
+
+		$_GET['settings-updated'] = 'true';
+
+	}
+
+
+	public function test_notices_renders_core_success_message_after_save(): void {
+
+		$this->simulate_save_redirect(
+			array(
+				array(
+					'setting' => 'general',
+					'code'    => 'settings_updated',
+					'message' => 'Settings saved.',
+					'type'    => 'success',
+				),
+			)
+		);
+
+		$output = $this->render_notices();
+
+		$this->assertStringContainsString( 'Settings saved.', $output );
+		$this->assertStringNotContainsString( 'Settings updated.', $output );
+
+	}
+
+
+	public function test_notices_renders_error_queued_under_another_setting(): void {
+
+		$this->simulate_save_redirect(
+			array(
+				array(
+					'setting' => 'another_setting',
+					'code'    => 'invalid_value',
+					'message' => 'Invalid value rejected.',
+					'type'    => 'error',
+				),
+			)
+		);
+
+		$output = $this->render_notices();
+
+		$this->assertStringContainsString( 'Invalid value rejected.', $output );
+		$this->assertStringNotContainsString( 'Settings saved.', $output );
+		$this->assertStringNotContainsString( 'Settings updated.', $output );
+
+	}
+
+
+	public function test_notices_renders_nothing_with_empty_queue_after_save(): void {
+
+		$this->simulate_save_redirect( array() );
+
+		$this->assertSame( '', $this->render_notices() );
+
+	}
+
+
+	public function test_notices_renders_error_queued_in_same_request(): void {
+
+		add_settings_error( $this->default['menu_slug'], 'invalid_value', 'Invalid value rejected.' );
+
+		$this->assertStringContainsString( 'Invalid value rejected.', $this->render_notices() );
 
 	}
 
