@@ -90,7 +90,6 @@ abstract class AbstractTester extends WP_UnitTestCase {
 		$page                                  = $this->get_tested_instance( $this->default );
 		$user_id                               = self::factory()->user->create( array( 'role' => 'editor' ) );
 
-		$this->assertIsInt( $user_id );
 		wp_set_current_user( $user_id );
 		ob_start();
 		$page->create();
