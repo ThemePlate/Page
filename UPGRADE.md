@@ -15,12 +15,13 @@
 #### `MenuPage` constructor takes only the title
 
 - Affects: code that passes a config array as the second argument of `new MenuPage()`,
-  including a subclass that has no constructor of its own.
+  including through a subclass that has no constructor of its own, and subclasses that pass
+  one to `parent::__construct()`.
 - If not migrated: a non-empty array throws `ArgumentCountError` when the page is
-  constructed, and PHPStan reports `Class ThemePlate\Page\MenuPage constructor invoked with
-  2 parameters, 1 required`. A named `config:` argument fails with
-  `Error: Unknown named parameter $config`. An empty `array()` is still accepted and
-  ignored.
+  constructed. An empty positional `array()` is still accepted and ignored. A named
+  `config:` argument fails with `Error: Unknown named parameter $config`, even when empty.
+  PHPStan reports every extra argument, empty ones included, for example
+  `Class ThemePlate\Page\MenuPage constructor invoked with 2 parameters, 1 required`.
 - Migrate: pass the array to `config()`, or use the fluent setters (`capability()`,
   `title()`, `slug()`, `position()`, `icon()`). Call `config()` straight after the
   constructor: it resets the menu title and slug to ones derived from the page title unless
@@ -36,13 +37,16 @@
 #### `SubMenuPage` constructor takes only the title
 
 - Affects: code that passes a parent slug or a config array to `new SubMenuPage()`,
-  including a subclass that has no constructor of its own.
+  including through a subclass that has no constructor of its own, and subclasses that pass
+  them to `parent::__construct()`.
 - If not migrated: a parent slug other than `''`, or a config array other than `array()`,
-  throws `ArgumentCountError` when the page is constructed, and PHPStan reports
+  throws `ArgumentCountError` when the page is constructed. Empty positional values are
+  still accepted and ignored, so `new SubMenuPage( 'Print or Download', '' )` keeps
+  running. A named `parent_slug:` or `config:` argument fails with
+  `Error: Unknown named parameter`, even when empty. PHPStan reports every extra argument,
+  empty ones included, for example
   `Class ThemePlate\Page\SubMenuPage constructor invoked with 2 parameters, 1 required` (or
-  3 parameters). A named `parent_slug:` or `config:` argument fails with
-  `Error: Unknown named parameter`. Empty values are still accepted and ignored, so
-  `new SubMenuPage( 'Print or Download', '' )` keeps working.
+  3 parameters).
 - Migrate: pass the parent slug to `parent()` and the array to `config()`, calling
   `config()` straight after the constructor as for `MenuPage`.
 
