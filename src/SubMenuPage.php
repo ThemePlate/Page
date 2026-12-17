@@ -13,36 +13,27 @@ use ThemePlate\Page\Interfaces\SubMenuPageInterface;
 
 class SubMenuPage extends BasePage implements SubMenuPageInterface {
 
-	/** @param array<string, mixed>|array{} $config */
-	public function __construct( string $title, string $parent_slug = '', array $config = array() ) {
+	/**
+	 * Takes only the page title. The 2.x parent slug and config arguments were
+	 * removed in 3.0.0: a non-empty value in either position throws, an empty
+	 * string or empty array is ignored.
+	 *
+	 * @throws \ArgumentCountError When a removed argument is not empty.
+	 */
+	public function __construct( string $title ) {
 
-		if ( '' !== $parent_slug ) {
-			_deprecated_argument( __METHOD__, '2.1.0', 'Use the new ' . esc_html( self::class . '::parent()' ) . ' instead.' );
+		// Not func_get_args(): it makes PHPStan treat the constructor as variadic and stop flagging extra arguments.
+		$args = debug_backtrace( 0, 1 )[0]['args'] ?? array(); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_debug_backtrace
+
+		if ( array_key_exists( 1, $args ) && '' !== $args[1] ) {
+			throw new \ArgumentCountError( 'SubMenuPage::__construct() takes only the page title since 3.0.0. Pass the parent slug to parent() instead.' );
 		}
 
-		if ( array() !== $config ) {
-			_deprecated_argument( __METHOD__, '2.5.0', 'Use the new ' . esc_html( self::class . '::config()' ) . ' instead.' );
-
-			if ( isset( $config['capability'] ) ) {
-				_deprecated_argument( __METHOD__, '2.5.0', 'Use the new ' . esc_html( self::class . '::capability()' ) . ' instead.' );
-			}
-
-			if ( isset( $config['menu_title'] ) ) {
-				_deprecated_argument( __METHOD__, '2.5.0', 'Use the new ' . esc_html( self::class . '::title()' ) . ' instead.' );
-			}
-
-			if ( isset( $config['menu_slug'] ) ) {
-				_deprecated_argument( __METHOD__, '2.5.0', 'Use the new ' . esc_html( self::class . '::slug()' ) . ' instead.' );
-			}
-
-			if ( isset( $config['position'] ) ) {
-				_deprecated_argument( __METHOD__, '2.5.0', 'Use the new ' . esc_html( self::class . '::position()' ) . ' instead.' );
-			}
+		if ( array_key_exists( 2, $args ) && array() !== $args[2] ) {
+			throw new \ArgumentCountError( 'SubMenuPage::__construct() takes only the page title since 3.0.0. Pass the config array to config() instead.' );
 		}
 
-		$config['parent_slug'] = $parent_slug;
-
-		$this->initialize( $title, $config );
+		$this->initialize( $title, array() );
 
 	}
 

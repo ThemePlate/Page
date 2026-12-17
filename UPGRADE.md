@@ -10,4 +10,53 @@
 - WordPress 6.5 or later.
 - For maintainers only (require-dev): `themeplate/tester` `^3`.
 
-No other breaking changes.
+### Breaking changes
+
+#### `MenuPage` constructor takes only the title
+
+- Affects: code that passes a config array as the second argument of `new MenuPage()`,
+  including a subclass that has no constructor of its own.
+- If not migrated: a non-empty array throws `ArgumentCountError` when the page is
+  constructed, and PHPStan reports `Class ThemePlate\Page\MenuPage constructor invoked with
+  2 parameters, 1 required`. A named `config:` argument fails with
+  `Error: Unknown named parameter $config`. An empty `array()` is still accepted and
+  ignored.
+- Migrate: pass the array to `config()`, or use the fluent setters (`capability()`,
+  `title()`, `slug()`, `position()`, `icon()`). Call `config()` straight after the
+  constructor: it resets the menu title and slug to ones derived from the page title unless
+  the array sets them, so a `title()` or `slug()` call before it is overwritten.
+
+  ```php
+  // 2.x
+  new MenuPage( 'Theme Options', array( 'capability' => 'edit_posts', 'icon_url' => 'dashicons-admin-generic' ) );
+  // 3.0
+  ( new MenuPage( 'Theme Options' ) )->config( array( 'capability' => 'edit_posts', 'icon_url' => 'dashicons-admin-generic' ) );
+  ```
+
+#### `SubMenuPage` constructor takes only the title
+
+- Affects: code that passes a parent slug or a config array to `new SubMenuPage()`,
+  including a subclass that has no constructor of its own.
+- If not migrated: a parent slug other than `''`, or a config array other than `array()`,
+  throws `ArgumentCountError` when the page is constructed, and PHPStan reports
+  `Class ThemePlate\Page\SubMenuPage constructor invoked with 2 parameters, 1 required` (or
+  3 parameters). A named `parent_slug:` or `config:` argument fails with
+  `Error: Unknown named parameter`. Empty values are still accepted and ignored, so
+  `new SubMenuPage( 'Print or Download', '' )` keeps working.
+- Migrate: pass the parent slug to `parent()` and the array to `config()`, calling
+  `config()` straight after the constructor as for `MenuPage`.
+
+  ```php
+  // 2.x
+  new SubMenuPage( 'Print or Download', 'site-reports', array( 'capability' => 'moderate_comments' ) );
+  // 3.0
+  ( new SubMenuPage( 'Print or Download' ) )
+  	->config( array( 'capability' => 'moderate_comments' ) )
+  	->parent( 'site-reports' );
+  ```
+
+  A `parent_slug` key in the 2.x constructor array was always replaced by the second
+  argument, while `config()` keeps it, so drop that key when moving the array.
+  `parent()` passes the slug through `sanitize_text_field()`, which the 2.x argument did
+  not: `' <b>tools.php</b> '` was stored as given and becomes `tools.php`. Slugs such as
+  `edit.php?post_type=book` are unchanged.
