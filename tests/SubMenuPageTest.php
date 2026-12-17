@@ -11,13 +11,34 @@ use ThemePlate\Page\SubMenuPage;
 
 class SubMenuPageTest extends AbstractTester {
 	protected function get_tested_instance( array $args ): CommonInterface {
-		return ( new SubMenuPage( $args['page_title'], '' ) )->config( $args['config'] );
+		return ( new SubMenuPage( $args['page_title'] ) )->config( $args['config'] );
 	}
 
-	public function test_deprecated_argument(): void {
-		$this->setExpectedDeprecated( SubMenuPage::class . '::__construct' );
+	public function test_constructor_rejects_removed_parent_argument(): void {
+		$this->expectException( \ArgumentCountError::class );
 
-		new SubMenuPage( 'Test', 'parent' );
+		new SubMenuPage( 'Test', 'parent' ); // @phpstan-ignore arguments.count
+	}
+
+	public function test_constructor_rejects_removed_config_argument(): void {
+		$this->expectException( \ArgumentCountError::class );
+
+		new SubMenuPage( 'Test', '', array( 'menu_slug' => 'test' ) ); // @phpstan-ignore arguments.count
+	}
+
+	public function test_constructor_ignores_empty_removed_arguments(): void {
+		$pages = array(
+			'first-page'  => new SubMenuPage( 'First Page', '' ), // @phpstan-ignore arguments.count
+			'second-page' => new SubMenuPage( 'Second Page', '', array() ), // @phpstan-ignore arguments.count
+		);
+
+		wp_set_current_user( 1 );
+
+		foreach ( $pages as $slug => $page ) {
+			$page->parent( 'options-general.php' )->menu();
+
+			$this->assertSame( get_plugin_page_hookname( $slug, 'options-general.php' ), $page->get_hookname() );
+		}
 	}
 
 	public function test_menu_does_not_register_load_hook_without_parent(): void {

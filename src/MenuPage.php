@@ -13,34 +13,22 @@ use ThemePlate\Page\Interfaces\MenuPageInterface;
 
 class MenuPage extends BasePage implements MenuPageInterface {
 
-	/** @param array<string, mixed>|array{} $config */
-	public function __construct( string $title, array $config = array() ) {
+	/**
+	 * Takes only the page title. The 2.x config argument was removed in 3.0.0:
+	 * a non-empty value in its position throws, an empty array is ignored.
+	 *
+	 * @throws \ArgumentCountError When the removed config argument is not empty.
+	 */
+	public function __construct( string $title ) {
 
-		if ( array() !== $config ) {
-			_deprecated_argument( __METHOD__, '2.5.0', 'Use the new ' . esc_html( self::class . '::config()' ) . ' instead.' );
+		// Not func_get_args(): it makes PHPStan treat the constructor as variadic and stop flagging extra arguments.
+		$args = debug_backtrace( 0, 1 )[0]['args'] ?? array(); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_debug_backtrace
 
-			if ( isset( $config['capability'] ) ) {
-				_deprecated_argument( __METHOD__, '2.5.0', 'Use the new ' . esc_html( self::class . '::capability()' ) . ' instead.' );
-			}
-
-			if ( isset( $config['menu_title'] ) ) {
-				_deprecated_argument( __METHOD__, '2.5.0', 'Use the new ' . esc_html( self::class . '::title()' ) . ' instead.' );
-			}
-
-			if ( isset( $config['menu_slug'] ) ) {
-				_deprecated_argument( __METHOD__, '2.5.0', 'Use the new ' . esc_html( self::class . '::slug()' ) . ' instead.' );
-			}
-
-			if ( isset( $config['position'] ) ) {
-				_deprecated_argument( __METHOD__, '2.5.0', 'Use the new ' . esc_html( self::class . '::position()' ) . ' instead.' );
-			}
-
-			if ( isset( $config['icon_url'] ) ) {
-				_deprecated_argument( __METHOD__, '2.5.0', 'Use the new ' . esc_html( self::class . '::icon()' ) . ' instead.' );
-			}
+		if ( array_key_exists( 1, $args ) && array() !== $args[1] ) {
+			throw new \ArgumentCountError( 'MenuPage::__construct() takes only the page title since 3.0.0. Pass the config array to config() instead.' );
 		}
 
-		$this->initialize( $title, $config );
+		$this->initialize( $title, array() );
 
 	}
 

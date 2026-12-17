@@ -14,10 +14,19 @@ class MenuPageTest extends AbstractTester {
 		return ( new MenuPage( $args['page_title'] ) )->config( $args['config'] );
 	}
 
-	public function test_deprecated_argument(): void {
-		$this->setExpectedDeprecated( MenuPage::class . '::__construct' );
+	public function test_constructor_rejects_removed_config_argument(): void {
+		$this->expectException( \ArgumentCountError::class );
 
-		new MenuPage( 'Test', array( 'icon_url' => 'test' ) );
+		new MenuPage( 'Test', array( 'icon_url' => 'test' ) ); // @phpstan-ignore arguments.count
+	}
+
+	public function test_constructor_ignores_empty_removed_config_argument(): void {
+		$page = new MenuPage( 'Test Page', array() ); // @phpstan-ignore arguments.count
+
+		wp_set_current_user( 1 );
+		$page->menu();
+
+		$this->assertSame( 'toplevel_page_test-page', $page->get_hookname() );
 	}
 
 	public function test_config_ignores_unknown_keys(): void {
