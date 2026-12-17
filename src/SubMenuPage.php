@@ -70,7 +70,7 @@ class SubMenuPage extends BasePage implements SubMenuPageInterface {
 			// Capability
 			$config['capability'],
 			// Menu Slug
-			$config['menu_slug'],
+			$config['menu_slug'], // @phpstan-ignore argument.type
 			// Content Function
 			array( $this, 'create' ),
 			// Menu Order
