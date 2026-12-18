@@ -44,12 +44,7 @@ class SubMenuPageTest extends AbstractTester {
 	public function test_setup_rejects_empty_slug_under_a_parent(): void {
 		$page = ( new SubMenuPage( '!!!' ) )->parent( 'options-general.php' );
 
-		try {
-			$page->setup();
-			$this->fail( 'setup() did not throw.' );
-		} catch ( \InvalidArgumentException $exception ) {
-			$this->assertStringContainsString( 'slug()', $exception->getMessage() );
-		}
+		$this->assert_slug_rejected( array( $page, 'setup' ) );
 
 		$this->assertFalse( has_filter( 'allowed_options', array( $page, 'maybe_init_option' ) ) );
 		$this->assertFalse( has_action( 'admin_menu', array( $page, 'menu' ) ) );

@@ -154,13 +154,13 @@ abstract class BasePage implements CommonInterface, PageInterface {
 			return;
 		}
 
-		$this->menu_slug();
+		$slug = $this->menu_slug();
 
 		$this->is_setup = true;
 
 		add_filter( 'allowed_options', array( $this, 'maybe_init_option' ) );
 		add_filter(
-			'option_page_capability_' . $this->config['menu_slug'],
+			'option_page_capability_' . $slug,
 			function (): string {
 				return $this->config['capability'];
 			}

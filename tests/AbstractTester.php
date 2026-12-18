@@ -120,6 +120,22 @@ abstract class AbstractTester extends WP_UnitTestCase {
 	}
 
 
+	/** @return string The rejection message, which must point to slug(). */
+	protected function assert_slug_rejected( callable $call ): string {
+
+		try {
+			$call();
+		} catch ( \InvalidArgumentException $exception ) {
+			$this->assertStringContainsString( 'slug()', $exception->getMessage() );
+
+			return $exception->getMessage();
+		}
+
+		$this->fail( 'No InvalidArgumentException was thrown.' );
+
+	}
+
+
 	/**
 	 * @param array{menu_title?: string, menu_slug?: string} $config
 	 * @dataProvider for_slugs_wordpress_cannot_register
@@ -128,12 +144,7 @@ abstract class AbstractTester extends WP_UnitTestCase {
 
 		$page = $this->get_page_with_slug( $title, $config, $slug );
 
-		try {
-			$page->setup();
-			$this->fail( 'setup() did not throw.' );
-		} catch ( \InvalidArgumentException $exception ) {
-			$this->assertStringContainsString( 'slug()', $exception->getMessage() );
-		}
+		$this->assert_slug_rejected( array( $page, 'setup' ) );
 
 		$this->assertFalse( has_filter( 'allowed_options', array( $page, 'maybe_init_option' ) ) );
 		$this->assertFalse( has_action( 'admin_menu', array( $page, 'menu' ) ) );
@@ -156,12 +167,7 @@ abstract class AbstractTester extends WP_UnitTestCase {
 
 		wp_set_current_user( 1 );
 
-		try {
-			$page->menu();
-			$this->fail( 'menu() did not throw.' );
-		} catch ( \InvalidArgumentException $exception ) {
-			$this->assertStringContainsString( 'slug()', $exception->getMessage() );
-		}
+		$this->assert_slug_rejected( array( $page, 'menu' ) );
 
 		$this->assertSame( $before, array( $menu, $submenu, $admin_page_hooks, $_registered_pages, $_parent_pages ) );
 		$this->assertSame( '', $page->get_hookname() );
@@ -173,12 +179,8 @@ abstract class AbstractTester extends WP_UnitTestCase {
 
 		$page = $this->get_page_with_slug( '!!!', array(), null );
 
-		try {
-			$page->setup();
-			$this->fail( 'setup() did not throw.' );
-		} catch ( \InvalidArgumentException ) {
-			$this->assertInstanceOf( PageInterface::class, $page );
-		}
+		$this->assertInstanceOf( PageInterface::class, $page );
+		$this->assert_slug_rejected( array( $page, 'setup' ) );
 
 		$slug = 'theme-options';
 
@@ -211,13 +213,9 @@ abstract class AbstractTester extends WP_UnitTestCase {
 
 		$page = $this->get_page_with_slug( $title, array(), $slug );
 
-		try {
-			$page->setup();
-			$this->fail( 'setup() did not throw.' );
-		} catch ( \InvalidArgumentException $exception ) {
-			$this->assertStringContainsString( '"' . $title . '"', $exception->getMessage() );
-			$this->assertStringContainsString( 'slug()', $exception->getMessage() );
-		}
+		$message = $this->assert_slug_rejected( array( $page, 'setup' ) );
+
+		$this->assertStringContainsString( '"' . $title . '"', $message );
 
 	}
 
