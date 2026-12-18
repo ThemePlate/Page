@@ -41,6 +41,16 @@ class SubMenuPageTest extends AbstractTester {
 		}
 	}
 
+	public function test_setup_rejects_empty_slug_under_a_parent(): void {
+		$page = ( new SubMenuPage( '!!!' ) )->parent( 'options-general.php' );
+
+		$this->assert_slug_rejected( array( $page, 'setup' ) );
+
+		$this->assertFalse( has_filter( 'allowed_options', array( $page, 'maybe_init_option' ) ) );
+		$this->assertFalse( has_action( 'admin_menu', array( $page, 'menu' ) ) );
+		$this->assertFalse( has_filter( 'option_page_capability_' ) );
+	}
+
 	public function test_menu_does_not_register_load_hook_without_parent(): void {
 		$page = ( new SubMenuPage( 'Test' ) )->parent( 'missing-parent' );
 

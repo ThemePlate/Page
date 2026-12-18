@@ -64,3 +64,11 @@
   `parent()` passes the slug through `sanitize_text_field()`, which the 2.x argument did
   not: `' <b>tools.php</b> '` was stored as given and becomes `tools.php`. Slugs such as
   `edit.php?post_type=book` are unchanged.
+
+#### Menu slugs `''` and `'0'` are rejected
+
+- Affects: pages whose menu slug ends up `''` or `'0'`, whether derived from the page title
+  or the `menu_title`, or passed to `slug()` or `config()`.
+- If not migrated: `InvalidArgumentException` from `setup()`.
+- Migrate: Pass a slug such as `theme-options` to `slug()` before calling `setup()`.
+  Registration rejects slugs that sanitize to `''` or `'0'`.

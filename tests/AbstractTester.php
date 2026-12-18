@@ -6,6 +6,8 @@
 
 namespace Tests;
 
+use ThemePlate\Page\CommonInterface;
+use ThemePlate\Page\Interfaces\PageInterface;
 use ThemePlate\Page\Interfaces\SubMenuPageInterface;
 use WP_UnitTestCase;
 
@@ -80,6 +82,140 @@ abstract class AbstractTester extends WP_UnitTestCase {
 		global $wp_filter;
 
 		$this->assertCount( 1, $wp_filter[ 'option_page_capability_' . $this->default['menu_slug'] ]->callbacks[10] );
+
+	}
+
+
+	/** @return array<string, array{string, array{menu_title?: string, menu_slug?: string}, string|null}> */
+	public function for_slugs_wordpress_cannot_register(): array {
+		return array(
+			'title with no letters or digits'        => array( '!!!', array(), null ),
+			'empty title'                            => array( '', array(), null ),
+			'empty slug'                             => array( 'Theme Options', array(), '' ),
+			'slug with no letters or digits'         => array( 'Theme Options', array(), '!!!' ),
+			'zero slug'                              => array( 'Theme Options', array(), '0' ),
+			'config slug with no letters or digits'  => array( 'Theme Options', array( 'menu_slug' => '!!!' ), null ),
+			'config zero slug'                       => array( 'Theme Options', array( 'menu_slug' => '0' ), null ),
+			'config title with no letters or digits' => array( 'Theme Options', array( 'menu_title' => '!!!' ), null ),
+		);
+	}
+
+
+	/** @param array{menu_title?: string, menu_slug?: string} $config */
+	private function get_page_with_slug( string $title, array $config, ?string $slug ): CommonInterface {
+
+		$page = $this->get_tested_instance(
+			array(
+				'page_title' => $title,
+				'config'     => $config,
+			)
+		);
+
+		if ( null !== $slug && $page instanceof PageInterface ) {
+			$page->slug( $slug );
+		}
+
+		return $page;
+
+	}
+
+
+	/** @return string The rejection message, which must point to slug(). */
+	protected function assert_slug_rejected( callable $call ): string {
+
+		try {
+			$call();
+		} catch ( \InvalidArgumentException $exception ) {
+			$this->assertStringContainsString( 'slug()', $exception->getMessage() );
+
+			return $exception->getMessage();
+		}
+
+		$this->fail( 'No InvalidArgumentException was thrown.' );
+
+	}
+
+
+	/**
+	 * @param array{menu_title?: string, menu_slug?: string} $config
+	 * @dataProvider for_slugs_wordpress_cannot_register
+	 */
+	public function test_setup_rejects_slug_before_adding_hooks( string $title, array $config, ?string $slug ): void {
+
+		$page = $this->get_page_with_slug( $title, $config, $slug );
+
+		$this->assert_slug_rejected( array( $page, 'setup' ) );
+
+		$this->assertFalse( has_filter( 'allowed_options', array( $page, 'maybe_init_option' ) ) );
+		$this->assertFalse( has_action( 'admin_menu', array( $page, 'menu' ) ) );
+		$this->assertFalse( has_filter( 'option_page_capability_' ) );
+		$this->assertFalse( has_filter( 'option_page_capability_0' ) );
+
+	}
+
+
+	/**
+	 * @param array{menu_title?: string, menu_slug?: string} $config
+	 * @dataProvider for_slugs_wordpress_cannot_register
+	 */
+	public function test_menu_rejects_slug_before_registering( string $title, array $config, ?string $slug ): void {
+
+		global $menu, $submenu, $admin_page_hooks, $_registered_pages, $_parent_pages;
+
+		$page   = $this->get_page_with_slug( $title, $config, $slug );
+		$before = array( $menu, $submenu, $admin_page_hooks, $_registered_pages, $_parent_pages );
+
+		wp_set_current_user( 1 );
+
+		$this->assert_slug_rejected( array( $page, 'menu' ) );
+
+		$this->assertSame( $before, array( $menu, $submenu, $admin_page_hooks, $_registered_pages, $_parent_pages ) );
+		$this->assertSame( '', $page->get_hookname() );
+
+	}
+
+
+	public function test_setup_registers_after_rejected_slug_is_replaced(): void {
+
+		$page = $this->get_page_with_slug( '!!!', array(), null );
+
+		$this->assertInstanceOf( PageInterface::class, $page );
+		$this->assert_slug_rejected( array( $page, 'setup' ) );
+
+		$slug = 'theme-options';
+
+		$page->slug( $slug );
+		$page->setup();
+
+		$this->assertSame( 10, has_filter( 'allowed_options', array( $page, 'maybe_init_option' ) ) );
+		$this->assertSame( 10, has_action( 'admin_menu', array( $page, 'menu' ) ) );
+		$this->assertSame( 'manage_options', apply_filters( 'option_page_capability_' . $slug, 'edit_posts' ) );
+
+		wp_set_current_user( 1 );
+		do_action( 'admin_menu' );
+
+		$this->assertSame( get_plugin_page_hookname( $slug, '' ), $page->get_hookname() );
+
+	}
+
+
+	/** @return array<string, array{string, string|null}> */
+	public function for_titles_in_rejection_message(): array {
+		return array(
+			'plain title with an empty slug' => array( 'Theme Options', '' ),
+			'title of markup only'           => array( '<b></b>', null ),
+		);
+	}
+
+
+	/** @dataProvider for_titles_in_rejection_message */
+	public function test_rejection_message_names_page_title_and_slug_method( string $title, ?string $slug ): void {
+
+		$page = $this->get_page_with_slug( $title, array(), $slug );
+
+		$message = $this->assert_slug_rejected( array( $page, 'setup' ) );
+
+		$this->assertStringContainsString( '"' . $title . '"', $message );
 
 	}
 

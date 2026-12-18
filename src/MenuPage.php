@@ -42,6 +42,9 @@ class MenuPage extends BasePage implements MenuPageInterface {
 	}
 
 
+	/**
+	 * @throws \InvalidArgumentException When the menu slug is '' or '0'.
+	 */
 	public function menu(): void {
 
 		$config = $this->config;
@@ -54,7 +57,7 @@ class MenuPage extends BasePage implements MenuPageInterface {
 			// Capability
 			$config['capability'],
 			// Menu Slug
-			$config['menu_slug'], // @phpstan-ignore argument.type
+			$this->menu_slug(),
 			// Content Function
 			array( $this, 'create' ),
 			// Icon URL
