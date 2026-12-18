@@ -123,11 +123,38 @@ abstract class BasePage implements CommonInterface, PageInterface {
 	}
 
 
+	/**
+	 * @return non-falsy-string
+	 * @throws \InvalidArgumentException When the slug is '' or '0', which WordPress cannot register.
+	 */
+	protected function menu_slug(): string {
+
+		$slug = $this->config['menu_slug'];
+
+		if ( '' === $slug || '0' === $slug ) {
+			throw new \InvalidArgumentException(
+				sprintf(
+					'The menu slug of page "%s" is empty or "0". Pass a slug such as "theme-options" to slug() before calling setup().',
+					$this->title // phpcs:ignore WordPress.Security.EscapeOutput.ExceptionNotEscaped -- Escaping would mangle the titles that cause this, such as '<b></b>'.
+				)
+			);
+		}
+
+		return $slug;
+
+	}
+
+
+	/**
+	 * @throws \InvalidArgumentException When the menu slug is '' or '0'.
+	 */
 	public function setup(): void {
 
 		if ( $this->is_setup ) {
 			return;
 		}
+
+		$this->menu_slug();
 
 		$this->is_setup = true;
 

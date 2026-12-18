@@ -49,13 +49,32 @@ class MenuPageTest extends AbstractTester {
 		$this->assertArrayNotHasKey( 'unknown', $config );
 	}
 
-	public function test_config_preserves_zero_slug(): void {
+	public function test_config_zero_slug_is_rejected_at_setup(): void {
 		$page = ( new MenuPage( 'Test' ) )->config( array( 'menu_slug' => '0' ) );
 
-		wp_set_current_user( 1 );
-		$page->menu();
+		$this->expectException( \InvalidArgumentException::class );
 
-		$this->assertSame( 'toplevel_page_0', $page->get_hookname() );
+		$page->setup();
+	}
+
+	public function test_slug_replaces_title_with_no_letters_or_digits(): void {
+		$page = ( new MenuPage( '!!!' ) )->slug( 'theme-options' );
+
+		$page->setup();
+		wp_set_current_user( 1 );
+		do_action( 'admin_menu' );
+
+		$this->assertSame( 'toplevel_page_theme-options', $page->get_hookname() );
+	}
+
+	public function test_title_kept_only_as_percent_encoded_characters_registers(): void {
+		$page = new MenuPage( "\u{65e5}\u{672c}" );
+
+		$page->setup();
+		wp_set_current_user( 1 );
+		do_action( 'admin_menu' );
+
+		$this->assertSame( 'toplevel_page_%e6%97%a5%e6%9c%ac', $page->get_hookname() );
 	}
 
 

@@ -47,6 +47,9 @@ class SubMenuPage extends BasePage implements SubMenuPageInterface {
 	}
 
 
+	/**
+	 * @throws \InvalidArgumentException When the menu slug is '' or '0'.
+	 */
 	public function menu(): void {
 
 		$config = $this->config;
@@ -61,7 +64,7 @@ class SubMenuPage extends BasePage implements SubMenuPageInterface {
 			// Capability
 			$config['capability'],
 			// Menu Slug
-			$config['menu_slug'], // @phpstan-ignore argument.type
+			$this->menu_slug(),
 			// Content Function
 			array( $this, 'create' ),
 			// Menu Order
